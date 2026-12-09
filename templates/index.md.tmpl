@@ -1,0 +1,88 @@
+---
+page_title: "HostStack Provider"
+description: |-
+  Manage HostStack projects, environments, services, databases, domains, DNS and alerting as code.
+---
+
+# HostStack Provider
+
+The HostStack provider manages [HostStack](https://hoststack.dev): projects and environments, services built
+from a Git repository, a Git URL or a container image (on HostStack hardware or on your own machines),
+environment variables, managed databases and the links that inject their connection URLs, custom domains,
+volumes, DNS zones and records, uptime checks and alert channels.
+
+It works with Terraform 1.5+ and OpenTofu 1.6+.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+A small, complete stack — a Postgres database, a web service built from GitHub with the database's
+`DATABASE_URL` injected, and a custom domain:
+
+```terraform
+resource "hoststack_project" "shop" {
+  name = "shop"
+}
+
+resource "hoststack_database" "db" {
+  project_id = hoststack_project.shop.id
+  name       = "shop-db"
+  engine     = "postgres"
+}
+
+resource "hoststack_service" "web" {
+  project_id    = hoststack_project.shop.id
+  name          = "web"
+  type          = "web_service"
+  github_repo   = "acme/shop"
+  start_command = "npm start"
+}
+
+resource "hoststack_service_link" "db" {
+  service_id    = hoststack_service.web.id
+  resource_type = "database"
+  resource_id   = hoststack_database.db.id
+  alias         = "DATABASE"
+}
+
+resource "hoststack_domain" "www" {
+  service_id = hoststack_service.web.id
+  domain     = "www.example.com"
+}
+```
+
+## Authentication
+
+Create an API key with **full access** under **Settings → API keys** in the dashboard and export it:
+
+```shell
+export HOSTSTACK_API_KEY=hs_live_...
+```
+
+Each setting can also be given in the `provider` block; a value there wins over the environment.
+
+| Argument   | Environment variable | Default                 |
+|------------|----------------------|-------------------------|
+| `api_key`  | `HOSTSTACK_API_KEY`  | —                       |
+| `team_id`  | `HOSTSTACK_TEAM_ID`  | the API key's own team  |
+| `endpoint` | `HOSTSTACK_API_URL`  | `https://hoststack.dev` |
+
+## Ids and imports
+
+Every resource exposes HostStack's numeric `id` (DNS zones and records use their public `dnz_…`/`dnr_…`
+ids) and, where one exists, its `public_id` (`prj_…`, `svc_…`, `db_…`, …). Reference ids through other
+resources rather than typing them.
+
+Everything can be imported, so a setup made in the dashboard can be brought under Terraform without
+recreating it. Each resource's page lists its import id.
+
+## Secrets
+
+`api_key`, database passwords and connection URLs, `registry_password`, `git_auth.token`, secret
+environment variable values and notification webhook URLs are marked sensitive. Write-only values
+(`registry_password`, `git_auth.token`, `webhook_url`) are never returned by the API, so a change made to
+them outside Terraform is not detected. Terraform state holds the configured values — keep it in an
+encrypted backend.
+
+{{ .SchemaMarkdown | trimspace }}

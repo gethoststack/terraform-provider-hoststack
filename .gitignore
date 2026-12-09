@@ -1,0 +1,6 @@
+/terraform-provider-hoststack
+/dist/
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl

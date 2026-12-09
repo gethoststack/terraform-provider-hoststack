@@ -1,0 +1,27 @@
+# Build, vet, unit tests and a docs drift check on every push and pull request.
+# Acceptance tests create real objects, so they run against a local HostStack
+# API before each release (see TESTING.md), not here.
+name: Tests
+on:
+    push:
+        branches: [main]
+    pull_request:
+permissions:
+    contents: read
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+              with:
+                  go-version-file: go.mod
+                  cache: true
+            - run: go build -v ./...
+            - run: go vet ./...
+            - run: test -z "$(gofmt -l .)"
+            - run: go test ./... -count=1
+            - name: Docs are generated from the current schema
+              run: |
+                  go generate ./...
+                  git diff --compact-summary --exit-code -- docs || (echo; echo "Run 'go generate ./...' and commit docs/."; exit 1)
