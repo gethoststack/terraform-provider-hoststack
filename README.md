@@ -5,8 +5,7 @@ Manage [HostStack](https://hoststack.dev) with Terraform or OpenTofu: projects a
 environment variables, managed databases and their links, custom domains, volumes, DNS zones and
 records, uptime checks and alert channels.
 
-- Registry: [registry.terraform.io/providers/gethoststack/hoststack](https://registry.terraform.io/providers/gethoststack/hoststack) ·
-  [search.opentofu.org/provider/gethoststack/hoststack](https://search.opentofu.org/provider/gethoststack/hoststack)
+- Registry: [search.opentofu.org/provider/gethoststack/hoststack](https://search.opentofu.org/provider/gethoststack/hoststack)
 - Guide: [hoststack.dev/docs/terraform](https://hoststack.dev/docs/terraform)
 - Support: [hoststack.dev/contact](https://hoststack.dev/contact)
 
@@ -16,7 +15,7 @@ records, uptime checks and alert channels.
 terraform {
   required_providers {
     hoststack = {
-      source  = "gethoststack/hoststack"
+      source  = "registry.opentofu.org/gethoststack/hoststack"
       version = "~> 1.0"
     }
   }
@@ -62,6 +61,8 @@ export HOSTSTACK_API_KEY=hs_live_...   # Settings → API keys, full access
 terraform init
 terraform apply
 ```
+
+The full address `registry.opentofu.org/gethoststack/hoststack` works in both Terraform and OpenTofu.
 
 Every resource can be imported, so an existing setup made in the dashboard can be brought under
 Terraform without recreating anything. The import id of each resource is in its documentation.
