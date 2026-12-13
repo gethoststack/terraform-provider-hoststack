@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+
+- `hoststack_service.edge_proxy_lock_platform_url`: with `edge_proxy` set, the `*.hoststack.page` platform URL
+  also refuses connections that do not come from that CDN (the dashboard's "Lock the hoststack.page URL to
+  that CDN too"). Defaults to `false`; setting `edge_proxy = "none"` turns it off.
+
 ## 1.0.0
 
 First release on the Terraform Registry and the OpenTofu Registry, as `gethoststack/hoststack`.

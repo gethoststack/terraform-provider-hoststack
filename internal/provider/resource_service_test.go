@@ -108,6 +108,9 @@ resource "hoststack_service" "web" {
   cpu_burst                 = "strict"
   plan                      = "small"
   edge_rate_limit_rps       = 200
+  edge_proxy                = "bunny"
+  edge_proxy_origin_lock    = true
+  edge_proxy_lock_platform_url = true
   pre_deploy_command        = "echo migrate"
   health_check_interval     = 60
   deploy_strategy           = "recreate"
@@ -164,6 +167,7 @@ resource "hoststack_service" "web" {
 					resource.TestCheckResourceAttr(res, "shield_exempt_paths.#", "1"),
 					resource.TestCheckResourceAttr(res, "shield_mode", "auto"),
 					resource.TestCheckResourceAttr(res, "deploy_strategy", "rolling"),
+					resource.TestCheckResourceAttr(res, "edge_proxy_lock_platform_url", "false"),
 					resource.TestCheckResourceAttr(res, "registry_username", "puller"),
 					resource.TestCheckNoResourceAttr(res, "edge_rate_limit_rps"),
 					resource.TestCheckResourceAttr(res, "slug", name),
@@ -190,6 +194,9 @@ resource "hoststack_service" "web" {
 					resource.TestCheckResourceAttr(res, "waf_disabled_rules.#", "1"),
 					resource.TestCheckResourceAttr(res, "shield_exempt_paths.#", "0"),
 					resource.TestCheckResourceAttr(res, "edge_rate_limit_rps", "200"),
+					resource.TestCheckResourceAttr(res, "edge_proxy", "bunny"),
+					resource.TestCheckResourceAttr(res, "edge_proxy_origin_lock", "true"),
+					resource.TestCheckResourceAttr(res, "edge_proxy_lock_platform_url", "true"),
 					resource.TestCheckResourceAttr(res, "pre_deploy_command", "echo migrate"),
 					resource.TestCheckResourceAttr(res, "health_check_interval", "60"),
 					resource.TestCheckResourceAttr(res, "deploy_strategy", "recreate"),
@@ -218,6 +225,7 @@ resource "hoststack_service" "web" {
 					// Optional+Computed settings left out keep their value.
 					resource.TestCheckResourceAttr(res, "waf_mode", "block"),
 					resource.TestCheckResourceAttr(res, "cpu_burst", "strict"),
+					resource.TestCheckResourceAttr(res, "edge_proxy_lock_platform_url", "true"),
 				),
 			},
 			{

@@ -104,6 +104,7 @@ type serviceModel struct {
 	EdgeConcurrencyLimit         types.Int64  `tfsdk:"edge_concurrency_limit"`
 	EdgeProxy                    types.String `tfsdk:"edge_proxy"`
 	EdgeProxyOriginLock          types.Bool   `tfsdk:"edge_proxy_origin_lock"`
+	EdgeProxyLockPlatformURL     types.Bool   `tfsdk:"edge_proxy_lock_platform_url"`
 	WafMode                      types.String `tfsdk:"waf_mode"`
 	WafParanoia                  types.Int64  `tfsdk:"waf_paranoia"`
 	WafDisabledRules             types.Set    `tfsdk:"waf_disabled_rules"`
@@ -159,6 +160,7 @@ type apiServiceConfig struct {
 	EdgeRateLimitRps             *int64   `json:"edgeRateLimitRps"`
 	EdgeProxy                    string   `json:"edgeProxy"`
 	EdgeProxyOriginLock          bool     `json:"edgeProxyOriginLock"`
+	EdgeProxyLockPlatformURL     bool     `json:"edgeProxyLockPlatformUrl"`
 	EdgeConcurrencyLimit         *int64   `json:"edgeConcurrencyLimit"`
 	WafMode                      string   `json:"wafMode"`
 	WafParanoia                  int64    `json:"wafParanoia"`
@@ -388,8 +390,10 @@ func (r *serviceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"edge_concurrency_limit": optionalInt("Most requests one hostname may have in flight at the edge (32–2048; open WebSockets and SSE count). Unset uses the default (512)."+nextDeploy,
 				int64validator.Between(32, 2048)),
 			"edge_proxy": defaultedString("The CDN this service's custom domains sit behind — `none` (default), `cloudflare` or `bunny` — so rate limits count real visitors. "+
-				"Setting `none` also turns `edge_proxy_origin_lock` off."+nextDeploy, stringvalidator.OneOf(edgeProxies...)),
+				"Setting `none` also turns `edge_proxy_origin_lock` and `edge_proxy_lock_platform_url` off."+nextDeploy, stringvalidator.OneOf(edgeProxies...)),
 			"edge_proxy_origin_lock": defaultedBool("With `edge_proxy` set, refuse custom-domain connections that do not come from that CDN. Turn on only once DNS is proxied. Defaults to `false`." + nextDeploy),
+			"edge_proxy_lock_platform_url": defaultedBool("With `edge_proxy` set, the `*.hoststack.page` platform URL also refuses connections that do not come from that CDN. " +
+				"Use it when the CDN's origin is the platform URL; you lose direct access to that URL too, and uptime checks use the custom domain. Defaults to `false`." + nextDeploy),
 			"waf_mode": defaultedString("Web application firewall (OWASP Core Rule Set): `off` (default), `detect` (log only) or `block` (refuse with 403)."+nextDeploy,
 				stringvalidator.OneOf(wafModes...)),
 			"waf_paranoia": defaultedInt("Core Rule Set paranoia level: `1` (default) or `2` (stricter, more false positives)."+nextDeploy, int64validator.Between(1, 2)),
@@ -558,6 +562,7 @@ func serviceConfigBody(ctx context.Context, plan, state *serviceModel, diags *di
 	nullNum("edgeConcurrencyLimit", plan.EdgeConcurrencyLimit, state.EdgeConcurrencyLimit)
 	str("edgeProxy", plan.EdgeProxy, state.EdgeProxy)
 	boolean("edgeProxyOriginLock", plan.EdgeProxyOriginLock, state.EdgeProxyOriginLock)
+	boolean("edgeProxyLockPlatformUrl", plan.EdgeProxyLockPlatformURL, state.EdgeProxyLockPlatformURL)
 	str("wafMode", plan.WafMode, state.WafMode)
 	num("wafParanoia", plan.WafParanoia, state.WafParanoia)
 	if changed(plan.WafDisabledRules, state.WafDisabledRules) {
@@ -942,6 +947,7 @@ func setServiceModel(m *serviceModel, s *apiService, c *apiServiceConfig) {
 	m.EdgeConcurrencyLimit = optInt64(c.EdgeConcurrencyLimit)
 	m.EdgeProxy = types.StringValue(c.EdgeProxy)
 	m.EdgeProxyOriginLock = types.BoolValue(c.EdgeProxyOriginLock)
+	m.EdgeProxyLockPlatformURL = types.BoolValue(c.EdgeProxyLockPlatformURL)
 	m.WafMode = types.StringValue(c.WafMode)
 	m.WafParanoia = types.Int64Value(c.WafParanoia)
 	m.WafDisabledRules = int64Set(c.WafDisabledRules)
