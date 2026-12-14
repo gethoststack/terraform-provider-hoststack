@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- `hoststack_verified_domain`: prove the team controls a domain with one `TXT` record at any DNS provider
+  (`record_name` / `record_value`). While `verified`, custom domains at or under it verify at once, the team's
+  SSO email domain under it can verify through it, and other teams cannot attach host names under it.
+  `domain` forces replacement; `status` and `verified_at` follow the record (pending, verified, lapsed after
+  72 hours without it). Import by `vdm_…` id.
+
 ## 1.1.0
 
 ### Added
