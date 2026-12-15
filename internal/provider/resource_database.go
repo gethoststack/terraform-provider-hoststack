@@ -83,6 +83,7 @@ type databaseModel struct {
 	ConnectionURL         types.String `tfsdk:"connection_url"`
 	ExternalAccessEnabled types.Bool   `tfsdk:"external_access_enabled"`
 	ExternalAllowedIPs    types.Set    `tfsdk:"external_allowed_ips"`
+	DeletionProtection    types.Bool   `tfsdk:"deletion_protection"`
 	ExternalHost          types.String `tfsdk:"external_host"`
 	ExternalPort          types.Int64  `tfsdk:"external_port"`
 	ExternalConnectionURL types.String `tfsdk:"external_connection_url"`
@@ -110,6 +111,7 @@ type apiDatabase struct {
 	Pgvector              bool     `json:"pgvector"`
 	ExternalAccessEnabled bool     `json:"externalAccessEnabled"`
 	ExternalAllowedIPs    []string `json:"externalAllowedIps"`
+	DeletionProtection    bool     `json:"deletionProtection"`
 }
 
 type apiDatabaseCredentials struct {
@@ -221,7 +223,8 @@ func (r *databaseResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"machine_id": schema.StringAttribute{
 				MarkdownDescription: "Run the database on one of the team's own machines (the `id` of a `hoststack_machine` data source) " +
 					"instead of HostStack's servers. Such a database is reachable only from services on the same machine. " +
-					"Changing it replaces the database: its data lives on that machine's disk.",
+					"Changing it replaces the database: its data lives on that machine's disk. Set `deletion_protection` " +
+					"to make such a replace fail instead of deleting the data.",
 				Optional:      true,
 				Validators:    numericIDValidators(),
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
@@ -287,6 +290,14 @@ func (r *databaseResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Computed:            true,
 				Sensitive:           true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"deletion_protection": schema.BoolAttribute{
+				MarkdownDescription: "While `true`, HostStack refuses to delete the database: a `destroy`, or a plan that replaces it " +
+					"(a `machine_id`, `engine` or `region` change), fails at the delete and nothing is removed. Set it to `false` " +
+					"and apply first to delete on purpose. Defaults to `false`. Changed in place.",
+				Optional: true,
+				Computed: true,
+				Default:  booldefault.StaticBool(false),
 			},
 			"external_access_enabled": schema.BoolAttribute{
 				MarkdownDescription: "Publish the database on a public host and port with TLS required, for connections from " +
@@ -485,6 +496,9 @@ func (r *databaseResource) Create(ctx context.Context, req resource.CreateReques
 	if plan.Pgvector.ValueBool() {
 		body["pgvector"] = true
 	}
+	if plan.DeletionProtection.ValueBool() {
+		body["deletionProtection"] = true
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -562,6 +576,9 @@ func (r *databaseResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	if known(plan.DiskSizeGB) && plan.DiskSizeGB.ValueInt64() != state.DiskSizeGB.ValueInt64() {
 		patch["diskSizeGb"] = plan.DiskSizeGB.ValueInt64()
+	}
+	if known(plan.DeletionProtection) && !plan.DeletionProtection.Equal(state.DeletionProtection) {
+		patch["deletionProtection"] = plan.DeletionProtection.ValueBool()
 	}
 	if len(patch) > 0 {
 		if err := r.data.do(ctx, "PATCH", r.data.teamPath("/api/databases/%s/%s", id), patch, nil); err != nil {
@@ -698,6 +715,7 @@ func setDatabaseModel(m *databaseModel, db *apiDatabase, creds *apiDatabaseCrede
 	m.DatabaseName = optStringEmptyNull(db.DatabaseName)
 	m.Username = optStringEmptyNull(db.Username)
 	m.ExternalAccessEnabled = types.BoolValue(db.ExternalAccessEnabled)
+	m.DeletionProtection = types.BoolValue(db.DeletionProtection)
 	// The API keeps the last allowlist after external access is turned off;
 	// it means nothing then, so state keeps what the configuration says. An
 	// empty allowlist is "any address", written as null unless the

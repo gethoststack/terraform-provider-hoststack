@@ -43,11 +43,12 @@ output "database_url" {
 
 ### Optional
 
+- `deletion_protection` (Boolean) While `true`, HostStack refuses to delete the database: a `destroy`, or a plan that replaces it (a `machine_id`, `engine` or `region` change), fails at the delete and nothing is removed. Set it to `false` and apply first to delete on purpose. Defaults to `false`. Changed in place.
 - `disk_size_gb` (Number) Disk size in GB (1–1024). Defaults to the storage included in `plan` (micro 1, starter 5, standard 20, pro 40, xlarge 80) and can never be below it. Disks only grow: raising it resizes the volume online, lowering it is refused.
 - `environment_id` (String) Environment inside the project. Defaults to the project's default (Production) environment. Changing it replaces the database.
 - `external_access_enabled` (Boolean) Publish the database on a public host and port with TLS required, for connections from outside HostStack. PostgreSQL only, and not for databases on your own machines. Defaults to `false`. Changed in place.
 - `external_allowed_ips` (Set of String) Source addresses allowed to use the public endpoint, as CIDRs (`203.0.113.0/24`, `2001:db8::/32`), at most 50. Unset means any address (the password is still required). Applies only while `external_access_enabled` is `true`.
-- `machine_id` (String) Run the database on one of the team's own machines (the `id` of a `hoststack_machine` data source) instead of HostStack's servers. Such a database is reachable only from services on the same machine. Changing it replaces the database: its data lives on that machine's disk.
+- `machine_id` (String) Run the database on one of the team's own machines (the `id` of a `hoststack_machine` data source) instead of HostStack's servers. Such a database is reachable only from services on the same machine. Changing it replaces the database: its data lives on that machine's disk. Set `deletion_protection` to make such a replace fail instead of deleting the data.
 - `pgvector` (Boolean) PostgreSQL only: use the pgvector image so `CREATE EXTENSION vector` works. Cannot be combined with `postgis`. Defaults to `false`. Changing it replaces the database.
 - `plan` (String) Size: one of `micro`, `starter`, `standard`, `pro`, `xlarge`. Defaults to `starter`. Changed in place; the database restarts with the new memory limit.
 - `postgis` (Boolean) PostgreSQL only: use the PostGIS image so `CREATE EXTENSION postgis` works. Cannot be combined with `pgvector`. Defaults to `false`. Changing it replaces the database.
