@@ -117,6 +117,7 @@ resource "hoststack_service" "web" {
   ai_crawlers               = "block_training"
   build_timeout_seconds     = 900
   auto_deploy               = false
+  pull_request_previews     = false
 }
 `, name))
 
@@ -159,6 +160,7 @@ resource "hoststack_service" "web" {
 					resource.TestCheckResourceAttr(res, "branch", "main"),
 					resource.TestCheckResourceAttr(res, "root_directory", "/"),
 					resource.TestCheckResourceAttr(res, "auto_deploy", "true"),
+					resource.TestCheckResourceAttr(res, "pull_request_previews", "true"),
 					resource.TestCheckResourceAttr(res, "health_check_path", "/"),
 					resource.TestCheckResourceAttr(res, "cpu_burst", "inherit"),
 					resource.TestCheckResourceAttr(res, "waf_mode", "detect"),
@@ -203,6 +205,7 @@ resource "hoststack_service" "web" {
 					resource.TestCheckResourceAttr(res, "ai_crawlers", "block_training"),
 					resource.TestCheckResourceAttr(res, "build_timeout_seconds", "900"),
 					resource.TestCheckResourceAttr(res, "auto_deploy", "false"),
+					resource.TestCheckResourceAttr(res, "pull_request_previews", "false"),
 				),
 			},
 			{

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+
+- `hoststack_service.pull_request_previews`: whether pull requests to the service's repository start a preview of
+  it. Defaults to `true`. A preview runs with the service's own secrets and databases, so set it to `false` on a
+  production service; `auto_deploy` can stay on.
+
+## 1.3.0
+
+### Added
+
+- `hoststack_database.deletion_protection`: the database cannot be deleted while it is `true`.
+
 ## 1.2.0
 
 ### Added

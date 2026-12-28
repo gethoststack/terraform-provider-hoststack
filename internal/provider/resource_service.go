@@ -60,25 +60,26 @@ type serviceModel struct {
 	InternalURL   types.String `tfsdk:"internal_url"`
 
 	// Source and build.
-	GithubRepo     types.String `tfsdk:"github_repo"`
-	GitRepoURL     types.String `tfsdk:"git_repo_url"`
-	GitAuth        types.Object `tfsdk:"git_auth"`
-	DockerImage    types.String `tfsdk:"docker_image"`
-	Branch         types.String `tfsdk:"branch"`
-	RootDirectory  types.String `tfsdk:"root_directory"`
-	DockerfilePath types.String `tfsdk:"dockerfile_path"`
-	Runtime        types.String `tfsdk:"runtime"`
-	InstallCommand types.String `tfsdk:"install_command"`
-	BuildCommand   types.String `tfsdk:"build_command"`
-	StartCommand   types.String `tfsdk:"start_command"`
-	Multistage     types.Bool   `tfsdk:"multistage"`
-	PublishPath    types.String `tfsdk:"publish_path"`
-	CronSchedule   types.String `tfsdk:"cron_schedule"`
-	AutoDeploy     types.Bool   `tfsdk:"auto_deploy"`
-	Plan           types.String `tfsdk:"plan"`
-	MachineID      types.String `tfsdk:"machine_id"`
-	TemplateID     types.String `tfsdk:"template_id"`
-	CPUBurst       types.String `tfsdk:"cpu_burst"`
+	GithubRepo          types.String `tfsdk:"github_repo"`
+	GitRepoURL          types.String `tfsdk:"git_repo_url"`
+	GitAuth             types.Object `tfsdk:"git_auth"`
+	DockerImage         types.String `tfsdk:"docker_image"`
+	Branch              types.String `tfsdk:"branch"`
+	RootDirectory       types.String `tfsdk:"root_directory"`
+	DockerfilePath      types.String `tfsdk:"dockerfile_path"`
+	Runtime             types.String `tfsdk:"runtime"`
+	InstallCommand      types.String `tfsdk:"install_command"`
+	BuildCommand        types.String `tfsdk:"build_command"`
+	StartCommand        types.String `tfsdk:"start_command"`
+	Multistage          types.Bool   `tfsdk:"multistage"`
+	PublishPath         types.String `tfsdk:"publish_path"`
+	CronSchedule        types.String `tfsdk:"cron_schedule"`
+	AutoDeploy          types.Bool   `tfsdk:"auto_deploy"`
+	PullRequestPreviews types.Bool   `tfsdk:"pull_request_previews"`
+	Plan                types.String `tfsdk:"plan"`
+	MachineID           types.String `tfsdk:"machine_id"`
+	TemplateID          types.String `tfsdk:"template_id"`
+	CPUBurst            types.String `tfsdk:"cpu_burst"`
 
 	// Runtime config (/config).
 	RegistryUsername             types.String `tfsdk:"registry_username"`
@@ -120,33 +121,35 @@ type apiGitAuthStatus struct {
 }
 
 type apiService struct {
-	ID              int64             `json:"id"`
-	PublicID        string            `json:"publicId"`
-	ProjectID       int64             `json:"projectId"`
-	EnvironmentID   int64             `json:"environmentId"`
-	Name            string            `json:"name"`
-	Slug            string            `json:"slug"`
-	Type            string            `json:"type"`
-	Status          string            `json:"status"`
-	GitRepoURL      *string           `json:"gitRepoUrl"`
-	Branch          string            `json:"branch"`
-	RootDirectory   string            `json:"rootDirectory"`
-	AutoDeploy      bool              `json:"autoDeploy"`
-	PinnedServerID  *int64            `json:"pinnedServerId"`
-	InstallCommand  *string           `json:"installCommand"`
-	BuildCommand    *string           `json:"buildCommand"`
-	StartCommand    *string           `json:"startCommand"`
-	DockerfilePath  *string           `json:"dockerfilePath"`
-	Runtime         *string           `json:"runtime"`
-	Multistage      bool              `json:"multistage"`
-	Plan            string            `json:"plan"`
-	HealthCheckPath *string           `json:"healthCheckPath"`
-	CronSchedule    *string           `json:"cronSchedule"`
-	PublishPath     *string           `json:"publishPath"`
-	InternalURL     *string           `json:"internalUrl"`
-	RepoProvider    string            `json:"repoProvider"`
-	RepoFullName    string            `json:"repoFullName"`
-	GitAuth         *apiGitAuthStatus `json:"gitAuth"`
+	ID            int64   `json:"id"`
+	PublicID      string  `json:"publicId"`
+	ProjectID     int64   `json:"projectId"`
+	EnvironmentID int64   `json:"environmentId"`
+	Name          string  `json:"name"`
+	Slug          string  `json:"slug"`
+	Type          string  `json:"type"`
+	Status        string  `json:"status"`
+	GitRepoURL    *string `json:"gitRepoUrl"`
+	Branch        string  `json:"branch"`
+	RootDirectory string  `json:"rootDirectory"`
+	AutoDeploy    bool    `json:"autoDeploy"`
+	// Absent from an API older than the setting, where previews are always on.
+	PullRequestPreviews *bool             `json:"pullRequestPreviews"`
+	PinnedServerID      *int64            `json:"pinnedServerId"`
+	InstallCommand      *string           `json:"installCommand"`
+	BuildCommand        *string           `json:"buildCommand"`
+	StartCommand        *string           `json:"startCommand"`
+	DockerfilePath      *string           `json:"dockerfilePath"`
+	Runtime             *string           `json:"runtime"`
+	Multistage          bool              `json:"multistage"`
+	Plan                string            `json:"plan"`
+	HealthCheckPath     *string           `json:"healthCheckPath"`
+	CronSchedule        *string           `json:"cronSchedule"`
+	PublishPath         *string           `json:"publishPath"`
+	InternalURL         *string           `json:"internalUrl"`
+	RepoProvider        string            `json:"repoProvider"`
+	RepoFullName        string            `json:"repoFullName"`
+	GitAuth             *apiGitAuthStatus `json:"gitAuth"`
 }
 
 type apiServiceConfig struct {
@@ -329,17 +332,18 @@ func (r *serviceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Sensitive:           true,
 				Validators:          []validator.String{maxLen(500)},
 			},
-			"branch":          defaultedString("Branch to build and auto-deploy from. Defaults to `main`."+nextDeploy, maxLen(200)),
-			"root_directory":  defaultedString("Directory inside the repository to build from (no `..`). Defaults to `/`."+nextDeploy, maxLen(500)),
-			"dockerfile_path": defaultedString("Build from this Dockerfile (relative to `root_directory`) instead of a runtime template. When a repository has a `Dockerfile` at its root and no runtime or commands are given, HostStack picks it up by itself."+nextDeploy, stringvalidator.LengthBetween(1, 500)),
-			"runtime":         defaultedString("Language runtime to build with (`node`, `bun`, `python`, `go`, `php`, …). Detected from the repository when not given."+nextDeploy, maxLen(50)),
-			"install_command": optionalString("Command that installs dependencies. Unset uses the runtime's default."+nextDeploy, maxLen(1000)),
-			"build_command":   optionalString("Command that builds the app. Unset uses the runtime's default."+nextDeploy, maxLen(1000)),
-			"start_command":   optionalString("Command that starts the app. Unset uses the runtime's or image's default."+nextDeploy, maxLen(1000)),
-			"multistage":      defaultedBool("Build a slim multi-stage image (recommended for Node and Bun). Defaults to `false`." + nextDeploy),
-			"publish_path":    optionalString("For a `static_site`: the build output directory to serve (e.g. `dist`)."+nextDeploy, maxLen(500)),
-			"cron_schedule":   optionalString("For a `cron_job`: when to run, as a cron expression (e.g. `0 3 * * *`, UTC).", maxLen(100)),
-			"auto_deploy":     defaultedBool("Deploy automatically on every push to `branch`, and start the first deploy when the service is created. Defaults to `true`."),
+			"branch":                defaultedString("Branch to build and auto-deploy from. Defaults to `main`."+nextDeploy, maxLen(200)),
+			"root_directory":        defaultedString("Directory inside the repository to build from (no `..`). Defaults to `/`."+nextDeploy, maxLen(500)),
+			"dockerfile_path":       defaultedString("Build from this Dockerfile (relative to `root_directory`) instead of a runtime template. When a repository has a `Dockerfile` at its root and no runtime or commands are given, HostStack picks it up by itself."+nextDeploy, stringvalidator.LengthBetween(1, 500)),
+			"runtime":               defaultedString("Language runtime to build with (`node`, `bun`, `python`, `go`, `php`, …). Detected from the repository when not given."+nextDeploy, maxLen(50)),
+			"install_command":       optionalString("Command that installs dependencies. Unset uses the runtime's default."+nextDeploy, maxLen(1000)),
+			"build_command":         optionalString("Command that builds the app. Unset uses the runtime's default."+nextDeploy, maxLen(1000)),
+			"start_command":         optionalString("Command that starts the app. Unset uses the runtime's or image's default."+nextDeploy, maxLen(1000)),
+			"multistage":            defaultedBool("Build a slim multi-stage image (recommended for Node and Bun). Defaults to `false`." + nextDeploy),
+			"publish_path":          optionalString("For a `static_site`: the build output directory to serve (e.g. `dist`)."+nextDeploy, maxLen(500)),
+			"cron_schedule":         optionalString("For a `cron_job`: when to run, as a cron expression (e.g. `0 3 * * *`, UTC).", maxLen(100)),
+			"auto_deploy":           defaultedBool("Deploy automatically on every push to `branch`, and start the first deploy when the service is created. Defaults to `true`."),
+			"pull_request_previews": defaultedBool("Build a preview of the service for each pull request to its repository. A preview runs with the service's own secrets and databases, so turn it off on a production service. On GitHub previews also need `auto_deploy`. Defaults to `true`."),
 			"plan": defaultedString("Size tier (memory/CPU/disk bracket): `pico`, `nano`, `micro`, `small`, `standard`, `large`, `xlarge`, `pro_standard`, `pro_large`. "+
 				"Defaults to `micro`. A resize applies live to the running container where possible; more disk arrives on the next recreate.",
 				stringvalidator.OneOf(serviceSizes...)),
@@ -470,6 +474,7 @@ func serviceUpdateBody(plan, state *serviceModel) map[string]any {
 	str("branch", plan.Branch, state.Branch)
 	str("rootDirectory", plan.RootDirectory, state.RootDirectory)
 	boolean("autoDeploy", plan.AutoDeploy, state.AutoDeploy)
+	boolean("pullRequestPreviews", plan.PullRequestPreviews, state.PullRequestPreviews)
 	nullable("installCommand", plan.InstallCommand, state.InstallCommand)
 	nullable("buildCommand", plan.BuildCommand, state.BuildCommand)
 	nullable("startCommand", plan.StartCommand, state.StartCommand)
@@ -624,6 +629,9 @@ func (r *serviceResource) Create(ctx context.Context, req resource.CreateRequest
 	setStr("cronSchedule", plan.CronSchedule)
 	setStr("plan", plan.Plan)
 	setStr("templateId", plan.TemplateID)
+	if known(plan.PullRequestPreviews) {
+		body["pullRequestPreviews"] = plan.PullRequestPreviews.ValueBool()
+	}
 	if known(plan.Multistage) {
 		body["multistage"] = plan.Multistage.ValueBool()
 	}
@@ -915,6 +923,7 @@ func setServiceModel(m *serviceModel, s *apiService, c *apiServiceConfig) {
 	m.PublishPath = optString(s.PublishPath)
 	m.CronSchedule = optString(s.CronSchedule)
 	m.AutoDeploy = types.BoolValue(s.AutoDeploy)
+	m.PullRequestPreviews = types.BoolValue(s.PullRequestPreviews == nil || *s.PullRequestPreviews)
 	m.Plan = types.StringValue(s.Plan)
 	m.MachineID = optIDString(s.PinnedServerID)
 	m.HealthCheckPath = optString(s.HealthCheckPath)
