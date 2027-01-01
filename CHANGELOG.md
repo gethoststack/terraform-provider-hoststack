@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.5.0
+
+### Changed
+
+- `hoststack_database.deletion_protection` and `hoststack_environment.is_protected`: left out of the config, the
+  current setting is kept. Before, a missing value was planned as `false`, so an unrelated apply turned off
+  protection that had been turned on in the dashboard. Only an explicit `false` turns it off now; removing the
+  line no longer does.
+- A new `hoststack_database` without `deletion_protection` in a Production environment is created with protection
+  on; elsewhere it is off. A `terraform destroy` of such a database fails until `deletion_protection = false` is
+  applied, so set it from the start on databases you create and destroy, in tests for example. Databases that
+  already exist keep their setting.
+
+### Added
+
+- Data source `hoststack_database`: `deletion_protection`.
+
+### Fixed
+
+- Data source `hoststack_database` failed with "Value Conversion Error" in every version since 1.3.0.
+
+## 1.4.1
+
+### Changed
+
+- `hoststack_service`: a new `docker_image` is sent together with `registry_username` and
+  `registry_password`. The API no longer carries a stored login over to another registry.
+
 ## 1.4.0
 
 ### Added

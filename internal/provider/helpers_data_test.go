@@ -64,6 +64,29 @@ func testFixtureService(t *testing.T) (projectID, serviceID string) {
 	return projectID, serviceID
 }
 
+// captureAttrs copies a resource's state attributes out of a check, for a later PreConfig.
+func captureAttrs(name string, into map[string]string) func(*terraform.State) error {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[name]
+		if !ok {
+			return fmt.Errorf("%s not in state", name)
+		}
+		for k, v := range rs.Primary.Attributes {
+			into[k] = v
+		}
+		return nil
+	}
+}
+
+// patchOutsideTerraform changes an object the way the dashboard does.
+func patchOutsideTerraform(t *testing.T, apiPath func(d *ProviderData) string, body map[string]any) {
+	t.Helper()
+	d := testAPI(t)
+	if err := d.do(context.Background(), "PATCH", apiPath(d), body, nil); err != nil {
+		t.Fatalf("patching outside Terraform: %v", err)
+	}
+}
+
 // checkGone is a CheckDestroy that asserts every resource of this type now
 // answers 404 at the path built from its state.
 func checkGone(t *testing.T, resourceType string, apiPath func(d *ProviderData, attrs map[string]string) string) func(*terraform.State) error {

@@ -25,6 +25,8 @@ resource "hoststack_database" "test" {
   name       = %q
   engine     = "redis"
   plan       = "micro"
+  # The test destroys it, and the default environment is Production.
+  deletion_protection = false
 }
 `, dbName))
 	lookups := `

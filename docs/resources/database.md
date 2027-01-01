@@ -43,7 +43,7 @@ output "database_url" {
 
 ### Optional
 
-- `deletion_protection` (Boolean) While `true`, HostStack refuses to delete the database: a `destroy`, or a plan that replaces it (a `machine_id`, `engine` or `region` change), fails at the delete and nothing is removed. Set it to `false` and apply first to delete on purpose. Defaults to `false`. Changed in place.
+- `deletion_protection` (Boolean) While `true`, HostStack refuses to delete the database: a `destroy`, or a plan that replaces it (a `machine_id`, `engine` or `region` change), fails at the delete and nothing is removed. Set it to `false` and apply first to delete on purpose. Left out of the config, the current setting is kept, so protection turned on in the dashboard stays on; removing the line does not turn it off. A new database starts with `true` in a Production environment and `false` elsewhere, so set `false` on one you mean to destroy again. Restoring another database's backup over a protected one is refused too. Changed in place.
 - `disk_size_gb` (Number) Disk size in GB (1–1024). Defaults to the storage included in `plan` (micro 1, starter 5, standard 20, pro 40, xlarge 80) and can never be below it. Disks only grow: raising it resizes the volume online, lowering it is refused.
 - `environment_id` (String) Environment inside the project. Defaults to the project's default (Production) environment. Changing it replaces the database.
 - `external_access_enabled` (Boolean) Publish the database on a public host and port with TLS required, for connections from outside HostStack. PostgreSQL only, and not for databases on your own machines. Defaults to `false`. Changed in place.

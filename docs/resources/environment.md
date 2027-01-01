@@ -34,7 +34,7 @@ resource "hoststack_environment" "staging" {
 
 ### Optional
 
-- `is_protected` (Boolean) Protected environments refuse deletion until protection is turned off. Defaults to `false`.
+- `is_protected` (Boolean) Protected environments refuse deletion until protection is turned off. Left out of the config, the current setting is kept, so protection turned on in the dashboard stays on; removing the line does not turn it off. A new environment starts with `false`.
 
 ### Read-Only
 

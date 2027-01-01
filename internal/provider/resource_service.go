@@ -343,7 +343,7 @@ func (r *serviceResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"publish_path":          optionalString("For a `static_site`: the build output directory to serve (e.g. `dist`)."+nextDeploy, maxLen(500)),
 			"cron_schedule":         optionalString("For a `cron_job`: when to run, as a cron expression (e.g. `0 3 * * *`, UTC).", maxLen(100)),
 			"auto_deploy":           defaultedBool("Deploy automatically on every push to `branch`, and start the first deploy when the service is created. Defaults to `true`."),
-			"pull_request_previews": defaultedBool("Build a preview of the service for each pull request to its repository. A preview runs with the service's own secrets and databases, so turn it off on a production service. On GitHub previews also need `auto_deploy`. Defaults to `true`."),
+			"pull_request_previews": defaultedBool("Build a preview of the service for pull requests into its branch, or into a branch no service of the repository deploys from. A preview runs with the service's own secrets and databases, so turn it off on a production service. On GitHub previews also need `auto_deploy`. Defaults to `true`."),
 			"plan": defaultedString("Size tier (memory/CPU/disk bracket): `pico`, `nano`, `micro`, `small`, `standard`, `large`, `xlarge`, `pro_standard`, `pro_large`. "+
 				"Defaults to `micro`. A resize applies live to the running container where possible; more disk arrives on the next recreate.",
 				stringvalidator.OneOf(serviceSizes...)),
@@ -544,6 +544,13 @@ func serviceConfigBody(ctx context.Context, plan, state *serviceModel, diags *di
 	nullStr("dockerImage", plan.DockerImage, state.DockerImage)
 	nullStr("registryUsername", plan.RegistryUsername, state.RegistryUsername)
 	nullStr("registryPassword", plan.RegistryPassword, state.RegistryPassword)
+	// The API does not carry a stored login to another registry. The login in the
+	// configuration is the one meant for the new image, so it goes along with it.
+	if changed(plan.DockerImage, state.DockerImage) && known(plan.DockerImage) &&
+		known(plan.RegistryUsername) && known(plan.RegistryPassword) {
+		b["registryUsername"] = plan.RegistryUsername.ValueString()
+		b["registryPassword"] = plan.RegistryPassword.ValueString()
+	}
 	num("port", plan.Port, state.Port)
 	str("protocol", plan.Protocol, state.Protocol)
 	boolean("healthCheckEnabled", plan.HealthCheckEnabled, state.HealthCheckEnabled)

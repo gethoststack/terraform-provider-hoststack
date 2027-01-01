@@ -82,6 +82,7 @@ func (d *databaseDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 				Computed:            true,
 				ElementType:         types.StringType,
 			},
+			"deletion_protection":     flag("Whether deleting the database is refused until protection is turned off."),
 			"external_host":           str("Public host name, while external access is enabled."),
 			"external_port":           num("Public port, while external access is enabled."),
 			"external_connection_url": secret("Connection URL for the public endpoint, while external access is enabled."),

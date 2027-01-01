@@ -31,6 +31,7 @@ data "hoststack_database" "main" {
 
 - `connection_url` (String, Sensitive) Complete connection URL for services in the same project.
 - `database_name` (String) Name of the database inside the engine.
+- `deletion_protection` (Boolean) Whether deleting the database is refused until protection is turned off.
 - `disk_size_gb` (Number) Disk size in GB.
 - `engine` (String) `postgres`, `redis`, `mysql`, `mariadb` or `mongodb`.
 - `environment_id` (String) Environment the database is in.

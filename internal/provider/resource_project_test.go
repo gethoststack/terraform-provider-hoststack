@@ -85,3 +85,40 @@ resource "hoststack_environment" "staging" {
 		},
 	})
 }
+
+func TestAccEnvironment_keepsDashboardProtection(t *testing.T) {
+	project := testName("env")
+	const res = "hoststack_environment.staging"
+	attrs := map[string]string{}
+	cfg := func(name, extra string) string {
+		return hcl(projectConfig(project, "env test"), fmt.Sprintf(`
+resource "hoststack_environment" "staging" {
+  project_id = hoststack_project.test.id
+  name       = %q
+  type       = "staging"
+%s
+}
+`, name, extra))
+	}
+	protected := func(v string) resource.TestCheckFunc {
+		return resource.TestCheckResourceAttr(res, "is_protected", v)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg("staging", ""), Check: resource.ComposeAggregateTestCheckFunc(protected("false"), captureAttrs(res, attrs))},
+			{
+				PreConfig: func() {
+					patchOutsideTerraform(t, func(d *ProviderData) string {
+						return d.teamPath("/api/environments/%s/%s/%s", attrs["project_id"], attrs["id"])
+					}, map[string]any{"isProtected": true})
+				},
+				Config: cfg("stage", ""),
+				Check:  resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(res, "name", "stage"), protected("true")),
+			},
+			{Config: cfg("stage", ""), PlanOnly: true},
+			{Config: cfg("stage", "  is_protected = false"), Check: protected("false")},
+		},
+	})
+}

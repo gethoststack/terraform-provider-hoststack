@@ -118,7 +118,7 @@ variable "ghcr_token" {
 - `pre_deploy_command` (String) Command run once before each deploy goes live, e.g. database migrations. Applies on the next deploy.
 - `protocol` (String) `http` (default) or `tcp`. Applies on the next deploy.
 - `publish_path` (String) For a `static_site`: the build output directory to serve (e.g. `dist`). Applies on the next deploy.
-- `pull_request_previews` (Boolean) Build a preview of the service for each pull request to its repository. A preview runs with the service's own secrets and databases, so turn it off on a production service. On GitHub previews also need `auto_deploy`. Defaults to `true`.
+- `pull_request_previews` (Boolean) Build a preview of the service for pull requests into its branch, or into a branch no service of the repository deploys from. A preview runs with the service's own secrets and databases, so turn it off on a production service. On GitHub previews also need `auto_deploy`. Defaults to `true`.
 - `registry_password` (String, Sensitive) Password or token for the private registry. Write-only: HostStack never returns it, so a change made outside Terraform is not detected. Applies on the next deploy.
 - `registry_username` (String) Username for pulling `docker_image` from a private registry. Applies on the next deploy.
 - `restart_policy` (String) `always` (default), `on-failure` or `no`. Applies on the next deploy.

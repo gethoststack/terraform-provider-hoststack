@@ -34,7 +34,7 @@ func TestAccDatabase(t *testing.T) {
 		CheckDestroy:             databaseGone(t),
 		Steps: []resource.TestStep{
 			{
-				Config: databaseConfig(project, name, ""),
+				Config: databaseConfig(project, name, "  deletion_protection = false"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(res, "name", name),
 					resource.TestCheckResourceAttr(res, "plan", "starter"),
@@ -114,6 +114,63 @@ func TestAccDatabase(t *testing.T) {
 	})
 }
 
+// Protection turned on in the dashboard and never mentioned in the config used to
+// be planned back to false by the next apply.
+func TestAccDatabase_keepsDashboardDeletionProtection(t *testing.T) {
+	project, name := testName("dbproj"), testName("db")
+	const res = "hoststack_database.test"
+	attrs := map[string]string{}
+	protected := func(v string) resource.TestCheckFunc {
+		return resource.TestCheckResourceAttr(res, "deletion_protection", v)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             databaseGone(t),
+		Steps: []resource.TestStep{
+			{
+				Config: databaseConfig(project, name, "  deletion_protection = false"),
+				Check:  resource.ComposeAggregateTestCheckFunc(protected("false"), captureAttrs(res, attrs)),
+			},
+			{
+				PreConfig: func() {
+					patchOutsideTerraform(t, func(d *ProviderData) string {
+						return d.teamPath("/api/databases/%s/%s", attrs["id"])
+					}, map[string]any{"deletionProtection": true})
+				},
+				// An unrelated change: the protection stays.
+				Config: databaseConfig(project, name+"-renamed", ""),
+				Check:  resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(res, "name", name+"-renamed"), protected("true")),
+			},
+			{Config: databaseConfig(project, name+"-renamed", ""), PlanOnly: true},
+			{Config: databaseConfig(project, name+"-renamed", "  deletion_protection = true"), PlanOnly: true},
+			// Only an explicit false turns it off, which the final destroy needs.
+			{Config: databaseConfig(project, name+"-renamed", "  deletion_protection = false"), Check: protected("false")},
+		},
+	})
+}
+
+// A new database takes the API's default: on in Production, which the default
+// environment is. An explicit false is sent, so it can be created without.
+func TestAccDatabase_protectedByDefaultInProduction(t *testing.T) {
+	project, name := testName("dbproj"), testName("db")
+	const res = "hoststack_database.test"
+	protected := func(v string) resource.TestCheckFunc {
+		return resource.TestCheckResourceAttr(res, "deletion_protection", v)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             databaseGone(t),
+		Steps: []resource.TestStep{
+			{Config: databaseConfig(project, name, ""), Check: protected("true")},
+			{Config: databaseConfig(project, name, ""), PlanOnly: true},
+			{Config: databaseConfig(project, name, ""), Destroy: true, ExpectError: regexp.MustCompile(`Deletion\s+protection\s+is\s+on`)},
+			{Config: databaseConfig(project, name, "  deletion_protection = false"), Check: protected("false")},
+		},
+	})
+}
+
 func TestAccDatabase_mysqlVersionChangeRefused(t *testing.T) {
 	project, name := testName("dbproj"), testName("mysql")
 	cfg := func(version string) string {
@@ -124,6 +181,7 @@ resource "hoststack_database" "test" {
   engine     = "mysql"
   version    = %q
   plan       = "micro"
+  deletion_protection = false
 }
 `, name, version))
 	}

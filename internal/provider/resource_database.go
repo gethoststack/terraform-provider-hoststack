@@ -294,10 +294,14 @@ func (r *databaseResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"deletion_protection": schema.BoolAttribute{
 				MarkdownDescription: "While `true`, HostStack refuses to delete the database: a `destroy`, or a plan that replaces it " +
 					"(a `machine_id`, `engine` or `region` change), fails at the delete and nothing is removed. Set it to `false` " +
-					"and apply first to delete on purpose. Defaults to `false`. Changed in place.",
-				Optional: true,
-				Computed: true,
-				Default:  booldefault.StaticBool(false),
+					"and apply first to delete on purpose. Left out of the config, the current setting is kept, so protection turned " +
+					"on in the dashboard stays on; removing the line does not turn it off. A new database starts with `true` in a " +
+					"Production environment and `false` elsewhere, so set `false` on one you mean to destroy again. Restoring " +
+					"another database's backup over a protected one is refused too. " +
+					"Changed in place.",
+				Optional:      true,
+				Computed:      true,
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"external_access_enabled": schema.BoolAttribute{
 				MarkdownDescription: "Publish the database on a public host and port with TLS required, for connections from " +
@@ -496,8 +500,9 @@ func (r *databaseResource) Create(ctx context.Context, req resource.CreateReques
 	if plan.Pgvector.ValueBool() {
 		body["pgvector"] = true
 	}
-	if plan.DeletionProtection.ValueBool() {
-		body["deletionProtection"] = true
+	// Only what the config says: left out, the API picks the environment's default.
+	if known(plan.DeletionProtection) {
+		body["deletionProtection"] = plan.DeletionProtection.ValueBool()
 	}
 	if resp.Diagnostics.HasError() {
 		return
